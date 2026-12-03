@@ -1,0 +1,132 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RP Chat</title>
+<style>
+:root{--bg:#faf9f5;--sf:#f0eee6;--tx:#1f1e1d;--mu:#6b6963;--ac:#c6613f;--bd:#e3e0d5;--nr:#3d3b37;--dl:#8a3b1c;--mo:#5b5ba6}
+@media(prefers-color-scheme:dark){:root{--bg:#262624;--sf:#30302e;--tx:#ece9df;--mu:#a19e94;--ac:#d97757;--bd:#3e3e3b;--nr:#d6d3c8;--dl:#f0a47e;--mo:#a9a9e8}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;max-width:760px;margin:auto}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--bd)}
+header h1{flex:1;font-size:16px;font-weight:600;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ib{background:none;border:0;color:var(--tx);font-size:22px;padding:6px 10px;border-radius:8px}
+.ib:active{background:var(--sf)}
+#msgs{flex:1;overflow-y:auto;padding:16px 14px 8px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.7}
+.u{background:var(--sf);border-radius:14px;padding:10px 14px;margin:14px 0 14px 18%;white-space:pre-wrap;font-family:system-ui,sans-serif;font-size:15.5px}
+.a{margin:14px 0}.a p{margin:.5em 0}
+.a hr{border:0;border-top:1px solid var(--bd);margin:6px 0 10px}
+.a strong{font-family:system-ui,sans-serif;font-size:14px;color:var(--mu);font-weight:600;letter-spacing:.02em}
+.n{color:var(--nr);font-style:italic}.d{color:var(--dl)}
+.a code{font:inherit;font-style:italic;color:var(--mo);background:none}
+.btn{background:none;border:1px solid var(--bd);color:var(--mu);border-radius:999px;padding:4px 12px;margin:6px 8px 0 0;font:13px system-ui}
+.empty{color:var(--mu);text-align:center;margin-top:30vh;font-family:system-ui}
+#bar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--bd)}
+#in{flex:1;resize:none;max-height:35vh;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:18px;padding:10px 14px;font:16px/1.4 system-ui;outline:none}
+#go{background:var(--ac);color:#fff;border:0;border-radius:50%;width:42px;height:42px;font-size:18px}
+#dr{position:fixed;inset:0 30% 0 0;background:var(--bg);border-right:1px solid var(--bd);transform:translateX(-101%);transition:transform .2s;z-index:5;display:flex;flex-direction:column;max-width:320px}
+body.open #dr{transform:none}
+#sc{position:fixed;inset:0;background:#0006;display:none;z-index:4}body.open #sc{display:block}
+#dr .nw{margin:12px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);font-size:15px}
+#list{flex:1;overflow-y:auto}
+.ci{display:flex;justify-content:space-between;padding:12px 16px;font-size:15px}
+.ci.on{background:var(--sf)}.ci span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ci b{color:var(--mu);padding:0 6px}
+dialog{width:92%;max-width:520px;border:1px solid var(--bd);border-radius:16px;background:var(--bg);color:var(--tx);padding:16px}
+dialog::backdrop{background:#0007}
+dialog label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+dialog input,dialog textarea{width:100%;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:9px;font:15px system-ui}
+dialog textarea{height:28vh}
+.row{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.row button{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:10px;padding:9px 16px;font-size:15px}
+.row .pr{background:var(--ac);color:#fff;border-color:var(--ac)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font:14px system-ui;display:none;max-width:90%;z-index:9}
+</style></head><body>
+<div id="app">
+<header><button class="ib" id="mn">☰</button><h1 id="title">RP Chat</h1><button class="ib" id="st">⚙</button></header>
+<div id="msgs"></div>
+<div id="bar"><textarea id="in" rows="1" placeholder="Tulis tindakanmu…"></textarea><button id="go">➤</button></div>
+</div>
+<div id="sc"></div>
+<div id="dr"><button class="nw" id="nw">+ Chat baru</button><div id="list"></div></div>
+<dialog id="cf"><b>Pengaturan</b>
+<label>API key OpenRouter</label><input id="k" type="password" autocomplete="off">
+<label>Model</label><input id="md" autocapitalize="none">
+<label>Temperature</label><input id="tp" type="number" step="0.1" min="0" max="2">
+<label>Maks token balasan</label><input id="mx" type="number" step="256" min="256">
+<label>System prompt (imersif)</label><textarea id="sy"></textarea>
+<div class="row"><button id="rs">Reset prompt</button><button id="cc">Batal</button><button class="pr" id="sv">Simpan</button></div></dialog>
+<div id="toast"></div>
+<script>
+const SYS=`Kamu adalah narator sekaligus dunia dalam roleplay imersif berbahasa Indonesia. Pemain mengendalikan tokohnya sendiri: JANGAN pernah menulis ucapan, pikiran, atau tindakan tokoh pemain.
+
+FORMAT WAJIB setiap balasan (markdown):
+1. Baris pertama: **Hari | jam** (contoh **Senin | 07.30**), lalu baris berikutnya hanya ___
+2. *narasi* dibungkus satu tanda bintang. Narator bersifat maha tahu (omniscient): boleh mengungkap suasana, latar, dan isi hati siapa pun.
+3. "dialog" dibungkus tanda kutip dua. NPC hanya tahu apa yang wajar ia ketahui (limited knowledge). Tiap NPC punya pengetahuan, watak, dan sudut pandang berbeda; NPC tidak boleh tahu rahasia yang belum pernah ia lihat atau dengar.
+4. \`monolog\` dibungkus backtick untuk pikiran batin NPC.
+5. Lompat waktu: tutup adegan dengan ___ lalu tulis header **Hari | jam** yang baru.
+
+GAYA: Bahasa Indonesia luwes, natural, tidak kaku. Tunjukkan, jangan jelaskan. Dunia terus bergerak dan NPC punya tujuan sendiri.
+PANJANG: sekitar 200-400 kata. Rencanakan agar balasan selesai utuh di akhir kalimat dan jangan pernah berhenti di tengah kalimat. Akhiri pada momen yang memberi pemain ruang untuk bertindak.
+Jangan keluar dari peran, jangan menyebut dirimu AI, jangan memberi ringkasan atau meta-komentar.`;
+const $=s=>document.querySelector(s);
+const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cfg=Object.assign({key:'',model:'deepseek/deepseek-chat',temp:0.9,max:2048,sys:SYS},L('cfg',{}));
+let chats=L('chats',[]),cur=L('cur',null),busy=false,ctl=null;
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function md(t){return t.split('\n').map(l=>{
+ if(/^\s*_{3,}\s*$/.test(l))return'<hr>';
+ if(!l.trim())return'';
+ const c=[];let s=esc(l).replace(/`([^`]+)`/g,(m,x)=>{c.push(x);return'\u0000'+(c.length-1)+'\u0000'});
+ s=s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em class="n">$1</em>').replace(/"(.+?)"/g,'<span class="d">"$1"</span>').replace(/“(.+?)”/g,'<span class="d">“$1”</span>');
+ return'<p>'+s.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<code>'+c[i]+'</code>')+'</p>'}).join('')}
+const cc=()=>chats.find(x=>x.id===cur);
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4500)}
+function render(){const c=cc(),n=c?c.m.length-1:-1;
+ $('#title').textContent=c?c.title:'RP Chat';
+ $('#msgs').innerHTML=c&&c.m.length?c.m.map((m,i)=>m.r==='user'?`<div class="u">${esc(m.t)}</div>`:`<div class="a">${md(m.t)}${i===n&&!busy?(m.cut?'<button class="btn" data-a="cont">Lanjutkan</button>':'')+'<button class="btn" data-a="regen">Ulangi balasan</button>':''}</div>`).join(''):'<div class="empty">Tulis adegan pembukamu untuk memulai.</div>';
+ $('#list').innerHTML=chats.map(x=>`<div class="ci${x.id===cur?' on':''}" data-id="${x.id}"><span>${esc(x.title)}</span><b data-del="${x.id}">×</b></div>`).join('');
+ $('#go').textContent=busy?'■':'➤';$('#msgs').scrollTop=1e9}
+function live(m){const a=document.querySelector('#msgs .a:last-child');if(a){a.innerHTML=md(m.t);$('#msgs').scrollTop=1e9}}
+async function gen(c,cont){
+ if(!cfg.key){toast('Isi API key di Pengaturan dulu');$('#cf').showModal();return}
+ busy=true;ctl=new AbortController();
+ const hist=c.m.map(x=>({role:x.r,content:x.t}));let m;
+ if(cont){m=c.m[c.m.length-1];hist.push({role:'user',content:'(Lanjutkan persis dari kata terakhirmu tanpa mengulang, dan selesaikan adegan dengan utuh.)'})}
+ else{m={r:'assistant',t:''};c.m.push(m)}
+ m.cut=false;render();
+ try{
+  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json','X-Title':'RP Chat'},body:JSON.stringify({model:cfg.model,stream:true,temperature:+cfg.temp,max_tokens:+cfg.max,messages:[{role:'system',content:cfg.sys},...hist]})});
+  if(!r.ok)throw new Error((await r.text()).slice(0,300));
+  const rd=r.body.getReader(),dc=new TextDecoder();let buf='';
+  for(;;){const{done,value}=await rd.read();if(done)break;
+   buf+=dc.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+   for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;let j;
+    try{j=JSON.parse(l.slice(6))}catch(e){continue}
+    if(j.error)throw new Error(j.error.message||'Terjadi error');
+    const h=j.choices&&j.choices[0];if(!h)continue;
+    if(h.delta&&h.delta.content){m.t+=h.delta.content;live(m)}
+    if(h.finish_reason==='length')m.cut=true}}
+ }catch(e){if(e.name!=='AbortError'){toast(e.message);if(!m.t&&!cont)c.m.pop()}}
+ busy=false;S('chats',chats);render()}
+async function send(){
+ if(busy){ctl&&ctl.abort();return}
+ const t=$('#in').value.trim();if(!t)return;let c=cc();
+ if(!c){c={id:''+Date.now(),title:t.slice(0,30),m:[]};chats.unshift(c);cur=c.id;S('cur',cur)}
+ c.m.push({r:'user',t});$('#in').value='';$('#in').style.height='auto';S('chats',chats);await gen(c)}
+$('#go').onclick=send;
+$('#in').oninput=e=>{e.target.style.height='auto';e.target.style.height=e.target.scrollHeight+'px'};
+$('#msgs').onclick=e=>{const a=e.target.dataset.a,c=cc();if(!a||busy||!c)return;
+ if(a==='cont')gen(c,true);else{c.m.pop();gen(c)}};
+$('#mn').onclick=()=>document.body.classList.add('open');
+$('#sc').onclick=()=>document.body.classList.remove('open');
+$('#nw').onclick=()=>{cur=null;S('cur',null);document.body.classList.remove('open');render()};
+$('#list').onclick=e=>{const d=e.target.dataset;
+ if(d.del){if(confirm('Hapus chat ini?')){chats=chats.filter(x=>x.id!==d.del);if(cur===d.del)cur=null;S('chats',chats);S('cur',cur);render()}return}
+ const id=e.target.closest('.ci');if(id){cur=id.dataset.id;S('cur',cur);document.body.classList.remove('open');render()}};
+$('#st').onclick=()=>{$('#k').value=cfg.key;$('#md').value=cfg.model;$('#tp').value=cfg.temp;$('#mx').value=cfg.max;$('#sy').value=cfg.sys;$('#cf').showModal()};
+$('#cc').onclick=()=>$('#cf').close();
+$('#rs').onclick=()=>{$('#sy').value=SYS};
+$('#sv').onclick=()=>{cfg={key:$('#k').value.trim(),model:$('#md').value.trim(),temp:+$('#tp').value||0.9,max:+$('#mx').value||2048,sys:$('#sy').value.trim()||SYS};S('cfg',cfg);$('#cf').close();toast('Tersimpan')};
+render();
+</script></body></html>
