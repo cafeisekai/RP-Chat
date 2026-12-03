@@ -45,11 +45,19 @@ dialog textarea{height:28vh}
 #cl{max-height:50vh;overflow-y:auto;margin-top:10px}
 dialog label.fb{display:inline-block;margin:0;color:var(--tx);font-size:15px;border:1px solid var(--bd);background:var(--sf);border-radius:10px;padding:9px 16px}
 #pd{height:12vh}
+.ib svg,#go svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block}
+#go{display:flex;align-items:center;justify-content:center;flex:none}
+.mu{color:var(--mu)}#sb p{margin:.7em 0;font-size:15px}
+.ah{display:flex;align-items:center;gap:8px;font:600 13px system-ui;color:var(--mu);margin-bottom:4px}.ah img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.th{margin:4px 0 8px;font:14px/1.5 system-ui;color:var(--mu)}.th summary{cursor:pointer}
+.th .tb{white-space:pre-wrap;border-left:2px solid var(--bd);padding-left:10px;margin-top:6px;max-height:40vh;overflow:auto}
+.sh{font:15px system-ui;background:linear-gradient(90deg,var(--mu) 35%,var(--tx) 50%,var(--mu) 65%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:shm 1.6s linear infinite}
+@keyframes shm{to{background-position:-250% 0}}
 </style></head><body>
 <div id="app">
-<header><button class="ib" id="mn">☰</button><h1 id="title">RP Chat</h1><button class="ib" id="mb">🧠</button><button class="ib" id="st">⚙</button></header>
+<header><button class="ib" id="mn"></button><h1 id="title">RP Chat</h1><button class="ib" id="mb"></button><button class="ib" id="si"></button><button class="ib" id="st"></button></header>
 <div id="msgs"></div>
-<div id="bar"><textarea id="in" rows="1" placeholder="Tulis tindakanmu…"></textarea><button id="go">➤</button></div>
+<div id="bar"><textarea id="in" rows="1" placeholder="Tulis tindakanmu…"></textarea><button id="go"></button></div>
 </div>
 <div id="sc"></div>
 <div id="dr"><button class="nw" id="nw">+ Chat baru</button><button class="nw" id="kr">Karakter</button><div id="list"></div></div>
@@ -59,8 +67,10 @@ dialog label.fb{display:inline-block;margin:0;color:var(--tx);font-size:15px;bor
 <label>Temperature</label><input id="tp" type="number" step="0.1" min="0" max="2">
 <label>Maks token balasan</label><input id="mx" type="number" step="256" min="256">
 <label><input id="mm" type="checkbox" style="width:auto"> Memori otomatis per chat</label>
+<label><input id="tk" type="checkbox" style="width:auto"> Tampilkan proses berpikir (reasoning, lebih boros token)</label>
 <label>Nama tokohmu</label><input id="pn"><label>Deskripsi tokohmu (opsional)</label><textarea id="pd"></textarea>
-<div class="row" style="margin-top:8px;justify-content:flex-start"><button id="ab">✨ Bantu isi profil</button></div>
+<div class="row" style="margin-top:8px;justify-content:flex-start"><button id="ab">Bantu isi profil</button></div>
+<div class="row" style="margin-top:8px;justify-content:flex-start"><button id="ex">Ekspor backup</button><button id="im">Impor backup</button><input id="imf" type="file" accept=".json,application/json" hidden></div>
 <label>System prompt (imersif)</label><textarea id="sy"></textarea>
 <div class="row"><button id="rs">Reset prompt</button><button id="cc">Batal</button><button class="pr" id="sv">Simpan</button></div></dialog>
 <dialog id="chd"><b>Karakter</b>
@@ -74,12 +84,15 @@ dialog label.fb{display:inline-block;margin:0;color:var(--tx);font-size:15px;bor
 <dialog id="ag"><b>Bantu isi profil</b>
 <label>Nama tokohmu</label><input id="an">
 <label>Ide singkat (peran, usia, latar, gaya)</label><textarea id="ai" style="height:12vh"></textarea>
-<div class="row" style="justify-content:flex-start"><button id="a1">✨ Lengkapi</button></div>
+<div class="row" style="justify-content:flex-start"><button id="a1">Lengkapi</button></div>
 <label>Sheet 1: Penampilan</label><textarea id="ap" style="height:14vh"></textarea>
 <label>Sheet 2: Sifat</label><textarea id="as" style="height:14vh"></textarea>
 <div class="row" style="justify-content:flex-start"><button id="a2">Gabungkan jadi satu prompt</button></div>
 <label>Prompt utuh</label><textarea id="au" style="height:16vh"></textarea>
 <div class="row"><button id="a4">Tutup</button><button class="pr" id="a3">Pakai sebagai tokohku</button></div></dialog>
+<dialog id="sd"><b>Statistik & kredit</b><div id="sb"></div>
+<label>Model</label><input id="sm" list="ml" autocapitalize="none"><datalist id="ml"></datalist>
+<div class="row"><button id="sx">Tutup</button><button class="pr" id="ssv">Pakai model ini</button></div></dialog>
 <div id="toast"></div>
 <script>
 const SYS=`Kamu adalah narator sekaligus dunia dalam roleplay imersif berbahasa Indonesia. Pemain mengendalikan tokohnya sendiri: JANGAN pernah menulis ucapan, pikiran, atau tindakan tokoh pemain.
@@ -109,7 +122,7 @@ Jangan keluar dari peran, jangan menyebut dirimu AI, jangan memberi ringkasan at
 const $=s=>document.querySelector(s);
 const L=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const S=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cfg=Object.assign({key:'',model:'deepseek/deepseek-chat',temp:0.9,max:2048,sys:SYS,pn:'',pd:'',mem:true},L('cfg',{}));if(cfg.sysv!==2){cfg.sys=SYS;cfg.sysv=2;S('cfg',cfg)};
+let cfg=Object.assign({key:'',model:'deepseek/deepseek-chat',temp:0.9,max:2048,sys:SYS,pn:'',pd:'',mem:true,think:false},L('cfg',{}));if(cfg.sysv!==2){cfg.sys=SYS;cfg.sysv=2;S('cfg',cfg)};
 let chats=L('chats',[]),chars=L('chars',[]),cur=L('cur',null),busy=false,ctl=null;
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function md(t){return t.split('\n').map(l=>{
@@ -154,9 +167,9 @@ const MEMSYS=`Kamu pengelola memori sebuah roleplay. Perbarui memori dari data y
 const FIXSYS=`Ubah pesan pembuka roleplay berikut ke FORMAT: baris pertama **Hari | jam** (pilih hari dan jam yang cocok dengan konteks), baris berikutnya ___, lalu isinya. Narasi: paragraf sendiri, dibungkus *...*. Dialog: paragraf sendiri, dibungkus "...". Monolog: paragraf sendiri, dibungkus backtick. Satu paragraf hanya satu jenis, jangan dicampur. Pertahankan isi, urutan, dan makna; jangan menambah kejadian baru; jangan menulis ucapan atau tindakan tokoh pemain. Balas HANYA hasilnya.`;
 const AGSYS=`Kamu asisten pembuat profil tokoh roleplay. Dari nama dan ide singkat, lengkapi DUA sheet berbahasa Indonesia: "penampilan" (usia, postur, rambut, mata, kulit, ciri khas, gaya berpakaian; 3-5 kalimat) dan "sifat" (watak, kebiasaan, cara bicara, nilai, kelemahan, tujuan; 3-5 kalimat). Jika sheet saat ini sudah berisi, pertahankan, perbaiki, dan lengkapi yang kurang. Jangan menulis riwayat kejadian cerita. Balas HANYA JSON: {"penampilan":"...","sifat":"..."}`;
 const MRGSYS=`Gabungkan dua sheet profil berikut menjadi SATU prompt profil tokoh pemain berbahasa Indonesia, sudut pandang orang ketiga, 1-2 paragraf padat, tanpa judul dan tanpa daftar. Pertahankan semua detail penting, jangan menambah fakta baru. Balas HANYA prompt-nya.`;
-async function ask(sy,us,mx,tp){if(!cfg.key)throw new Error('Isi API key di Pengaturan dulu');
+async function ask(sy,us,mx,tp,c){if(!cfg.key)throw new Error('Isi API key di Pengaturan dulu');
  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json','X-Title':'RP Chat'},body:JSON.stringify({model:cfg.model,temperature:tp,max_tokens:mx,messages:[{role:'system',content:sy},{role:'user',content:us}]})});
- if(!r.ok)throw new Error((await r.text()).slice(0,200));const j=await r.json();return j.choices[0].message.content||''}
+ if(!r.ok)throw new Error((await r.text()).slice(0,200));const j=await r.json();addU(c,j.usage);return j.choices[0].message.content||''}
 const jp=t=>{const m=t.match(/\{[\s\S]*\}/);return JSON.parse(m?m[0]:t)};
 const rem=h=>{const a=h.map(x=>({...x}));for(let i=a.length-1;i>=0;i--)if(a[i].role==='user'){a[i].content+=REM;break}return a};
 const memTxt=c=>{const m=c.mem;return m&&(m.s||m.f.length)?'\n\n[Memori cerita]\n'+(m.s?'Ringkasan sejauh ini: '+m.s+'\n':'')+(m.f.length?'Fakta penting:\n'+m.f.map(x=>'- '+x).join('\n'):''):''};
@@ -164,42 +177,72 @@ async function memUpd(c){if(cfg.mem===false||!cfg.key)return;
  const m=c.mem=c.mem||{s:'',f:[],u:0},n=c.m.length,u=Math.min(m.u,n);let nu=u;
  if(n-u>KEEP){nu=n-KEEP;while(nu<n&&c.m[nu].r!=='user')nu++}
  const fold=c.m.slice(u,nu),fmt=a=>a.map(x=>(x.r==='user'?'PEMAIN: ':'CERITA: ')+x.t).join('\n\n');
- try{const o=jp(await ask(MEMSYS,`RINGKASAN LAMA:\n${m.s||'(kosong)'}\n\nFAKTA LAMA:\n${m.f.map(x=>'- '+x).join('\n')||'(kosong)'}\n\nBAGIAN UNTUK DIRINGKAS:\n${fold.length?fmt(fold):'(kosong)'}\n\nPERTUKARAN TERBARU:\n${fmt(c.m.slice(-2))}`,900,.3));
+ try{const o=jp(await ask(MEMSYS,`RINGKASAN LAMA:\n${m.s||'(kosong)'}\n\nFAKTA LAMA:\n${m.f.map(x=>'- '+x).join('\n')||'(kosong)'}\n\nBAGIAN UNTUK DIRINGKAS:\n${fold.length?fmt(fold):'(kosong)'}\n\nPERTUKARAN TERBARU:\n${fmt(c.m.slice(-2))}`,900,.3,c));
   if(fold.length&&typeof o.s==='string')m.s=o.s;
   if(Array.isArray(o.f))m.f=o.f.map(String).slice(0,40);
   m.u=nu;S('chats',chats)}catch(e){}}
 async function fixGreet(c){const m=c.m[0];if(!m||!m.g||!cfg.key)return;
- try{const t=(await ask(FIXSYS,m.t,Math.max(600,+cfg.max),.3)).trim();if(t.length>20){m.t=t;S('chats',chats);render()}}catch(e){}}
+ m.fix=1;render();
+ try{const t=(await ask(FIXSYS,m.t,Math.max(600,+cfg.max),.3,c)).trim();if(t.length>20){m.t=t;S('chats',chats)}}catch(e){}
+ m.fix=0;render()}
 //E3
+//H4
+const ic=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
+const IC={menu:ic('<path d="M4 6h16M4 12h16M4 18h16"/>'),sl:ic('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),brain:ic('<path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>'),bars:ic('<path d="M5 20V11M12 20V4M19 20v-6"/>'),send:ic('<path d="m5 12 7-7 7 7M12 19V5"/>'),stop:ic('<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/>')};
+const fm=n=>(+n||0).toLocaleString('id-ID');
+function addU(c,u){if(!u)return;const p=u.prompt_tokens||0,o=u.completion_tokens||0,d=u.cost||0;
+ if(c){const x=c.u=c.u||{p:0,c:0,d:0};x.p+=p;x.c+=o;x.d+=d}
+ const g=L('stat',{p:0,c:0,d:0});g.p+=p;g.c+=o;g.d+=d;S('stat',g)}
+async function openSt(){const c=cc(),g=L('stat',{p:0,c:0,d:0}),u=(c&&c.u)||{p:0,c:0,d:0};
+ $('#sm').value=cfg.model;
+ $('#sb').innerHTML=`<p><b>Chat ini</b><br>Masuk ${fm(u.p)} · Keluar ${fm(u.c)} · $${u.d.toFixed(4)}</p><p><b>Semua chat</b><br>Masuk ${fm(g.p)} · Keluar ${fm(g.c)} · $${g.d.toFixed(4)}</p><p id="sk" class="mu">Memuat kredit…</p>`;
+ $('#sd').showModal();
+ try{const[k,ms]=await Promise.all([fetch('https://openrouter.ai/api/v1/key',{headers:{Authorization:'Bearer '+cfg.key}}).then(r=>r.json()),fetch('https://openrouter.ai/api/v1/models').then(r=>r.json())]);
+  const d=k.data||{},all=ms.data||[],m=all.find(x=>x.id===cfg.model);
+  $('#ml').innerHTML=all.map(x=>`<option value="${x.id}">`).join('');
+  let t=`<b>Kredit kunci ini</b><br>Terpakai $${(+d.usage||0).toFixed(4)}`;
+  if(d.limit_remaining!=null){t+=` · Sisa $${(+d.limit_remaining).toFixed(2)}`;
+   if(m){const o=+m.pricing.completion,i=+m.pricing.prompt;if(o>0&&i>0)t+=`<br>≈ ${fm(d.limit_remaining/o)} token keluaran, atau ${fm(d.limit_remaining/i)} token masukan`}}
+  else t+='<br>Kunci ini tanpa batas kredit. Pasang batas ($) pada kunci di OpenRouter agar sisa kredit tampil.';
+  $('#sk').innerHTML=t}catch(e){$('#sk').textContent='Gagal memuat kredit: '+e.message}}
+async function exp(){const d=JSON.stringify({v:1,chats,chars,stat:L('stat',{}),cfg:{...cfg,key:''}}),n='rpchat-backup-'+new Date().toISOString().slice(0,10)+'.json',P=window.Capacitor&&Capacitor.Plugins;
+ try{if(P&&P.Filesystem&&P.Share){const r=await P.Filesystem.writeFile({path:n,data:d,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:n,url:r.uri})}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download=n;a.click()}}catch(e){toast(e.message)}}
+//E4
 const cc=()=>chats.find(x=>x.id===cur);
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',4500)}
-function render(){const c=cc(),n=c?c.m.length-1:-1;
+function render(){const c=cc(),n=c?c.m.length-1:-1,k=c&&chars.find(x=>x.id===c.ch);
  $('#title').textContent=c?c.title:'RP Chat';
- $('#msgs').innerHTML=c&&c.m.length?c.m.map((m,i)=>m.r==='user'?`<div class="u">${esc(m.t)}</div>`:`<div class="a">${md(m.t)}${i===n&&!busy&&!m.g?(m.cut?'<button class="btn" data-a="cont">Lanjutkan</button>':'')+'<button class="btn" data-a="regen">Ulangi balasan</button>':''}</div>`).join(''):'<div class="empty">Tulis adegan pembukamu untuk memulai.</div>';
+ $('#msgs').innerHTML=c&&c.m.length?c.m.map((m,i)=>m.r==='user'?`<div class="u">${esc(m.t)}</div>`:`<div class="a">${k?`<div class="ah">${k.av?`<img src="${k.av}">`:''}<span>${esc(k.name)}</span></div>`:''}${m.fix?'<div class="sh">Merapikan format pembuka…</div>':''}${m.rs?`<details class="th"><summary>Proses berpikir</summary><div class="tb">${esc(m.rs)}</div></details>`:''}${!m.t&&busy?'<div class="sh">Berpikir…</div>':''}<div class="ab">${md(m.t)}</div>${i===n&&!busy&&!m.g?(m.cut?'<button class="btn" data-a="cont">Lanjutkan</button>':'')+'<button class="btn" data-a="regen">Ulangi balasan</button>':''}</div>`).join(''):'<div class="empty">Tulis adegan pembukamu untuk memulai.</div>';
  $('#list').innerHTML=chats.map(x=>`<div class="ci${x.id===cur?' on':''}" data-id="${x.id}"><span>${esc(x.title)}</span><b data-del="${x.id}">×</b></div>`).join('');
- $('#go').textContent=busy?'■':'➤';$('#msgs').scrollTop=1e9}
-function live(m){const a=document.querySelector('#msgs .a:last-child');if(a){a.innerHTML=md(m.t);$('#msgs').scrollTop=1e9}}
+ $('#go').innerHTML=busy?IC.stop:IC.send;$('#msgs').scrollTop=1e9}
+function live(m){const a=document.querySelector('#msgs .a:last-child');if(!a)return;
+ const s=a.querySelector('div.sh');let d=a.querySelector('.th');
+ if(m.rs){if(!d){d=document.createElement('details');d.className='th';d.open=true;d.innerHTML='<summary class="sh">Berpikir…</summary><div class="tb"></div>';a.insertBefore(d,a.querySelector('.ab'))}d.lastChild.textContent=m.rs;if(s)s.remove()}
+ if(m.t){if(s)s.remove();if(d&&!d.dataset.c){d.dataset.c=1;d.open=false;d.firstChild.className='';d.firstChild.textContent='Proses berpikir'}a.querySelector('.ab').innerHTML=md(m.t)}
+ $('#msgs').scrollTop=1e9}
 async function gen(c,cont){
  if(!cfg.key){toast('Isi API key di Pengaturan dulu');$('#cf').showModal();return}
  busy=true;ctl=new AbortController();
  const hist=c.m.slice(Math.min((c.mem&&c.mem.u)||0,c.m.length)).map(x=>({role:x.r,content:x.t}));let m;
  if(cont){m=c.m[c.m.length-1];hist.push({role:'user',content:'(Lanjutkan persis dari kata terakhirmu tanpa mengulang, dan selesaikan adegan dengan utuh.)'})}
  else{m={r:'assistant',t:''};c.m.push(m)}
- m.cut=false;render();
+ m.cut=false;let U=null;render();
  try{
-  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json','X-Title':'RP Chat'},body:JSON.stringify({model:cfg.model,stream:true,temperature:+cfg.temp,max_tokens:+cfg.max,messages:[{role:'system',content:sysFor(c)},...rem(hist),...postH(c)]})});
+  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json','X-Title':'RP Chat'},body:JSON.stringify({model:cfg.model,stream:true,...(cfg.think?{reasoning:{enabled:true}}:{}),temperature:+cfg.temp,max_tokens:+cfg.max,messages:[{role:'system',content:sysFor(c)},...rem(hist),...postH(c)]})});
   if(!r.ok)throw new Error((await r.text()).slice(0,300));
   const rd=r.body.getReader(),dc=new TextDecoder();let buf='';
   for(;;){const{done,value}=await rd.read();if(done)break;
    buf+=dc.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
    for(const l of ls){if(!l.startsWith('data: ')||l.includes('[DONE]'))continue;let j;
     try{j=JSON.parse(l.slice(6))}catch(e){continue}
-    if(j.error)throw new Error(j.error.message||'Terjadi error');
+    if(j.error)throw new Error(j.error.message||'Terjadi error');if(j.usage)U=j.usage;
     const h=j.choices&&j.choices[0];if(!h)continue;
+    if(h.delta&&h.delta.reasoning){m.rs=(m.rs||'')+h.delta.reasoning;live(m)}
     if(h.delta&&h.delta.content){m.t+=h.delta.content;live(m)}
     if(h.finish_reason==='length')m.cut=true}}
  }catch(e){if(e.name!=='AbortError'){toast(e.message);if(!m.t&&!cont)c.m.pop()}}
- busy=false;S('chats',chats);render();if(m.t)memUpd(c)}
+ busy=false;addU(c,U);S('chats',chats);render();if(m.t)memUpd(c)}
 async function send(){
  if(busy){ctl&&ctl.abort();return}
  const t=$('#in').value.trim();if(!t)return;let c=cc();
@@ -215,10 +258,10 @@ $('#nw').onclick=()=>{cur=null;S('cur',null);document.body.classList.remove('ope
 $('#list').onclick=e=>{const d=e.target.dataset;
  if(d.del){if(confirm('Hapus chat ini?')){chats=chats.filter(x=>x.id!==d.del);if(cur===d.del)cur=null;S('chats',chats);S('cur',cur);render()}return}
  const id=e.target.closest('.ci');if(id){cur=id.dataset.id;S('cur',cur);document.body.classList.remove('open');render()}};
-$('#st').onclick=()=>{$('#k').value=cfg.key;$('#md').value=cfg.model;$('#tp').value=cfg.temp;$('#mx').value=cfg.max;$('#sy').value=cfg.sys;$('#pn').value=cfg.pn;$('#pd').value=cfg.pd;$('#mm').checked=cfg.mem!==false;$('#cf').showModal()};
+$('#st').onclick=()=>{$('#k').value=cfg.key;$('#md').value=cfg.model;$('#tp').value=cfg.temp;$('#mx').value=cfg.max;$('#sy').value=cfg.sys;$('#pn').value=cfg.pn;$('#pd').value=cfg.pd;$('#mm').checked=cfg.mem!==false;$('#tk').checked=!!cfg.think;$('#cf').showModal()};
 $('#cc').onclick=()=>$('#cf').close();
 $('#rs').onclick=()=>{$('#sy').value=SYS};
-$('#sv').onclick=()=>{cfg={key:$('#k').value.trim(),model:$('#md').value.trim(),temp:+$('#tp').value||0.9,max:+$('#mx').value||2048,sys:$('#sy').value.trim()||SYS,pn:$('#pn').value.trim(),pd:$('#pd').value.trim(),sysv:2,mem:$('#mm').checked};S('cfg',cfg);$('#cf').close();toast('Tersimpan')};
+$('#sv').onclick=()=>{cfg={key:$('#k').value.trim(),model:$('#md').value.trim(),temp:+$('#tp').value||0.9,max:+$('#mx').value||2048,sys:$('#sy').value.trim()||SYS,pn:$('#pn').value.trim(),pd:$('#pd').value.trim(),sysv:2,mem:$('#mm').checked,think:$('#tk').checked};S('cfg',cfg);$('#cf').close();toast('Tersimpan')};
 $('#kr').onclick=()=>{rchars();$('#chd').showModal()};
 $('#cx').onclick=()=>$('#chd').close();
 $('#fi').onchange=async e=>{for(const f of e.target.files)await imp(f);e.target.value=''};
@@ -234,5 +277,15 @@ $('#a1').onclick=()=>btn('#a1',async()=>{const o=jp(await ask(AGSYS,`Nama: ${$('
 $('#a2').onclick=()=>btn('#a2',async()=>{$('#au').value=(await ask(MRGSYS,`Nama: ${$('#an').value}\n\nPENAMPILAN:\n${$('#ap').value}\n\nSIFAT:\n${$('#as').value}`,700,.4)).trim()});
 $('#a3').onclick=()=>{cfg.pn=$('#an').value.trim()||cfg.pn;cfg.pd=$('#au').value.trim();S('cfg',cfg);$('#pn').value=cfg.pn;$('#pd').value=cfg.pd;$('#ag').close();toast('Profil dipakai')};
 $('#a4').onclick=()=>$('#ag').close();
+$('#mn').innerHTML=IC.menu;$('#mb').innerHTML=IC.brain;$('#si').innerHTML=IC.bars;$('#st').innerHTML=IC.sl;
+chats.forEach(c=>c.m.forEach(m=>{m.fix=0}));
+$('#si').onclick=openSt;$('#sx').onclick=()=>$('#sd').close();
+$('#ssv').onclick=()=>{cfg.model=$('#sm').value.trim()||cfg.model;S('cfg',cfg);$('#md').value=cfg.model;toast('Model diganti: '+cfg.model)};
+$('#ex').onclick=exp;$('#im').onclick=()=>$('#imf').click();
+$('#imf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!Array.isArray(j.chats))throw new Error('File backup tidak valid');
+  if(!confirm('Timpa chat dan karakter sekarang dengan isi backup?'))return;
+  chats=j.chats;chars=j.chars||[];cur=null;S('chats',chats);S('chars',chars);S('cur',null);if(j.stat)S('stat',j.stat);
+  if(j.cfg){cfg={...cfg,...j.cfg,key:cfg.key};S('cfg',cfg)}render();toast('Backup dipulihkan')}catch(x){toast(x.message)}};
 render();
 </script></body></html>
